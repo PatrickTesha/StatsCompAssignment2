@@ -1,0 +1,122 @@
+---
+title: "Statistical Computing Assignment 2"
+author: "Patrick Tesha (TSHPAT016)"
+message: false
+warning: false
+---
+
+## Question 1
+
+```{r}
+library(foreach)
+library(iterators)
+library(kableExtra)
+library(doParallel)
+library(parallel)
+#| echo: true
+
+set.seed(123)
+results <- foreach(1:100, .combine = rbind) %do%
+  {x_vals = rexp(100, rate = 1) 
+  c(mean(x_vals), sd(x_vals)^2)
+  }
+head(results)
+```
+
+## Question 2
+
+```{r}
+library(MASS)
+library(foreach)
+set.seed(1234)
+data(galaxies)
+
+results_q <- system.time({
+  med_boot <- foreach(i = 1:10000, .combine = c, .packages = "MASS") %do% {
+    
+    sample_med <- sample(galaxies, size = 20, replace = TRUE)
+    median(sample_med)
+    
+  }
+})
+
+results_q
+```
+## Question 3
+
+```{r}
+set.seed(1234)
+
+M <- 1000   # number of simulations
+B <- 1000   # bootstrap samples
+n <- 50
+true_mean <- 1
+x <-rexp(n, rate = 1)
+coverage_vals <- foreach(i = 1:M, .combine = c) %do% {
+
+  x <- rexp(n, rate = 1)   # generate dataset
+  
+  boot_means <- replicate(B, {
+    mean(sample(x, n, replace = TRUE))
+  })
+  
+  CI <- quantile(boot_means, c(0.025, 0.975))
+  
+  if(true_mean >= CI[1] && true_mean <= CI[2]) 1 else 0
+}
+
+est_coverage <- mean(coverage_vals)
+
+est_coverage
+```
+
+
+## Question 4
+
+```{r}
+#|echo: true
+
+set.seed(1234)
+max_vals <- foreach(x = irnorm(3, count = 5)) %do%{
+  max(x)
+}
+
+max_vals
+```
+
+## Question 5
+
+```{r}
+set.seed(1234)
+
+# Run time for replicate
+t_rep <- system.time({
+  res_rep <- replicate(1500, max(rnorm(5)))
+})
+
+t_rep
+
+#Run time for foreach
+t_foreach <- system.time({
+  res_foreach <- foreach(x = irnorm(3, count = 5), .combine = c) %do% {
+    max(x)
+  }
+})
+t_foreach
+
+#Run time for parLapply
+
+cl <- makeCluster(detectCores() - 1)
+
+t_par <- system.time({
+  res_par <- parLapply(cl, 1:1500, function(i) {
+    max(rnorm(5))
+  })
+})
+stopCluster(cl)
+
+t_par
+```
+
+
+
